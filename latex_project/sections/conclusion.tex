@@ -1,0 +1,18 @@
+\section{Conclusion and Future Directions}
+\label{sec:conclusion}
+
+This comprehensive literature review and research proposal has critically examined the state of the art in machine learning for diabetes risk prediction under population shift. Through systematic extraction and comparative analysis of 34 verified publications across biomedical informatics, statistics, and machine learning, we established that population shift invariably triggers significant performance degradation—manifesting acutely as probability miscalibration and subgroup fairness collapse. 
+
+Furthermore, our novelty analysis identified an unresolved, cross-disciplinary research opportunity: while biostatistical prediction frameworks provide formal hierarchies for model updating, they assume cost-free passive target labels and force 100\% prediction coverage; conversely, machine learning selective classification methods optimize reject options on static, unadapted models, while active domain adaptation remains confined to deep vision backbones optimizing accuracy rather than calibration.
+
+To address these limitations, we formulated a preliminary, bi-level reliability-aware framework—RAMP-Diabetes—that unifies active label-efficient target querying, regularized action selection (retention, recalibration, or residual adaptation), and dual-gated selective abstention for tabular clinical prediction. We specified a rigorous experimental protocol utilizing CDC NHANES and BRFSS cohorts to empirically evaluate the label efficiency and risk-coverage Pareto frontiers of the proposed methodology.
+
+\paragraph{Next Immediate Research Steps:}
+The immediate milestones following this literature synthesis include:
+\begin{enumerate}
+    \item Implementing the automated data extraction and semantic harmonization pipeline for NHANES (2013--2020) and BRFSS (2020--2022);
+    \item Establishing the unadapted baseline benchmark and distribution shift audit across demographic age strata;
+    \item Developing the active query and hierarchical action selection modules in Python/PyTorch;
+    \item Executing the label-efficiency and risk-coverage ablation studies across 10 random seeds across standard research computing workstations and Apple Silicon macOS environments;
+    \item Preparing the final empirical manuscript in full accordance with the TRIPOD+AI reporting guidelines.
+\end{enumerate}

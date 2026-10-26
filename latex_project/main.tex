@@ -1,0 +1,132 @@
+\documentclass[11pt,a4paper]{article}
+
+% Page geometry
+\usepackage[margin=1in]{geometry}
+
+% Typography and encoding
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+% Mathematics
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+
+% Tables and figures
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{graphicx}
+\usepackage{subcaption}
+
+% TikZ for vector diagrams
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc}
+
+% Bibliography management (Natbib numeric style)
+\usepackage[numbers,sort&compress]{natbib}
+\bibliographystyle{unsrtnat}
+
+% Hyperlinks
+\usepackage{xcolor}
+\definecolor{navyblue}{RGB}{0,32,96}
+\definecolor{darkred}{RGB}{139,0,0}
+\definecolor{forestgreen}{RGB}{34,139,34}
+
+\usepackage[
+    colorlinks=true,
+    linkcolor=navyblue,
+    citecolor=navyblue,
+    urlcolor=navyblue,
+    bookmarks=true
+]{hyperref}
+\usepackage[capitalize,noabbrev]{cleveref}
+
+% Document Title & Metadata
+\title{\textbf{\Large Reliability-Aware Adaptation of Diabetes Risk Prediction Models\\ Under Population Shift and Limited Target Labels:}\\[0.3em]
+\large A Systematic Literature Review, Novelty Assessment, and Research Proposal}
+
+\author{
+    \textbf{Shriharini S. S.}\\
+    \textit{Biomedical Artificial Intelligence \& Machine Learning Research}\\
+    \texttt{RAMP-Diabetes Working Group}
+}
+
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+% Abstract
+\input{sections/abstract}
+
+\vspace{1em}
+\noindent\textbf{Keywords:} Diabetes Risk Prediction, Dataset Shift, Population Shift, Active Domain Adaptation, Probability Calibration, Selective Prediction, Reject Option, Clinical Prediction Models.
+
+\vspace{1em}
+\hrule
+\vspace{1em}
+
+% Section 1: Introduction
+\input{sections/introduction}
+
+% Section 2: Literature Search Methodology
+\input{sections/search_methodology}
+
+% Section 3: Diabetes Risk Prediction Using Machine Learning
+\input{sections/diabetes_ml}
+
+% Section 4: Dataset Shift and External Validation
+\input{sections/dataset_shift}
+
+% Section 5: Domain Adaptation and Few-Shot Learning
+\input{sections/domain_adaptation}
+
+% Section 6: Active Learning and Limited Target Labels
+\input{sections/active_learning}
+
+% Section 7: Uncertainty Estimation and Probability Calibration
+\input{sections/calibration}
+
+% Section 8: Selective Prediction and Reject-Option Methods
+\input{sections/selective_prediction}
+
+% Section 9: Critical Comparison of Existing Methods
+\input{sections/critical_comparison}
+
+% Visual Figures Section
+\begin{figure*}[htbp]
+\centering
+\resizebox{0.95\textwidth}{!}{
+    \input{figures/conceptual_framework}
+}
+\caption{Conceptual overview of the RAMP-Diabetes framework: connecting source development on $\mathcal{D}_S$, compound population shift $\Delta P$, budget-constrained active target querying ($B \ll N_T$), Level-1 cohort model maintenance (retention, recalibration, or adaptation), and Level-2 dual-gated selective prediction at inference.}
+\label{fig:conceptual_framework}
+\end{figure*}
+
+% Section 10: Research Gap Analysis
+\input{sections/research_gap}
+
+% Section 11 & 12: Proposed Technical Methodology & Experimental Evaluation
+\input{sections/proposed_methodology}
+
+\begin{figure*}[htbp]
+\centering
+\resizebox{0.92\textwidth}{!}{
+    \input{figures/methodology_flowchart}
+}
+\caption{Methodological flowchart of the RAMP-Diabetes bi-level decision policy: detailing the sequential transitions from informative-representative active target query selection, regularized minimum-complexity action evaluation on $\mathcal{L}_T$, dual threshold calibration on validation folds, to patient-level dual-gated selective inference.}
+\label{fig:methodology_flowchart}
+\end{figure*}
+
+% Section 13: Limitations and Ethical Considerations
+\input{sections/limitations}
+
+% Section 14: Conclusion
+\input{sections/conclusion}
+
+% Bibliography
+\bibliography{references}
+
+\end{document}

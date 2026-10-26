@@ -1,0 +1,49 @@
+\section{Critical Comparison of Existing Methods}
+\label{sec:critical_comparison}
+
+To rigorously synthesize the state of the art, this section compares the principal methodological paradigms currently available for deploying clinical prediction models under distribution shift. Rather than presenting isolated summaries, we contrast their foundational assumptions, adaptation objectives, computational costs, and handling of uncertainty in Table~\ref{tab:paradigm_comparison}.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Cross-Disciplinary Methodological Comparison of Paradigms Addressing Distribution Shift and Reliability}
+\label{tab:paradigm_comparison}
+\begin{tabular}{p{2.3cm}p{2.1cm}p{1.7cm}p{1.6cm}p{1.7cm}p{1.9cm}p{2.0cm}p{2.3cm}}
+\toprule
+\textbf{Methodological Paradigm} & \textbf{Representative Works} & \textbf{Shift Assumption} & \textbf{Target Label Demand} & \textbf{Calibration Treatment} & \textbf{Selective Option (Abstention)} & \textbf{Primary Evaluation Metric} & \textbf{Core Unresolved Limitation} \\
+\midrule
+\textbf{Biostatistical Model Updating} & \citet{steyerberg2004validation,steyerberg2019clinical}, \citet{hickey2013dynamic} & Population shift across hospital sites & Unconstrained passive batch & Formal hierarchy: intercept and slope scaling & None (predicts on 100\% of target cohort) & Brier score, calibration slope, C-statistic & Assumes target labels arrive freely; no active query strategy or reject option. \\
+\addlinespace
+\textbf{Dynamic Calibration Monitoring} & \citet{davis2019nonparametric,davis2020detection,davis2022open} & Longitudinal temporal drift in EHR & Streaming passive EHR labels & CUSUM tracking of intercept/slope & None (forces continuous predictions) & Mean absolute calibration error & Restricted to inpatient outcomes (creatinine); unworkable when labels require costly screening. \\
+\addlinespace
+\textbf{Causal Invariance \& Transportability} & \citet{subbaswamy2019preventing,subbaswamy2020development}, \citet{finlayson2021clinician} & Interventional \& contextual shift & Zero target labels ($N_T = 0$) & Secondary or unenforced & None (predicts on all target cases) & Invariant risk, transport error bound & Prunes unstable variables, permanently sacrificing predictive discrimination in source. \\
+\addlinespace
+\textbf{Active Domain Adaptation (ADA)} & \citet{prabhu2021active}, \citet{ash2020deep} & Covariate shift in deep vision/NLP & Active query budget $B$ & Ignored (optimizes cross-entropy accuracy) & None (evaluates standard accuracy at 100\% cov.) & Classification accuracy vs. budget & Focuses on deep neural vision; destroys calibration; no reject option for remaining patients. \\
+\addlinespace
+\textbf{Selective Classification} & \citet{geifman2017selective,geifman2019selectivenet}, \citet{hendrickx2024machine} & Static $i.i.d.$ test distribution & Source labels only (no target adaptation) & Softmax response or reject head & Core mechanism: abstains when confidence is low & Selective risk vs. coverage curve & Classifier is static; unadapted reject thresholds collapse under target population shift. \\
+\addlinespace
+\textbf{Learning to Defer (L2D)} & \citet{mozannar2020consistent}, \citet{kompa2021second} & Static $i.i.d.$ human-AI joint space & Source labels + expert predictions & Implicit margin optimization & Core mechanism: defers to human expert & System-wide error, expert query cost & Assumes static joint environment; does not adapt the base model when moving to new clinic sites. \\
+\addlinespace
+\textbf{Diagnostic Audit Studies in Diabetes} & \citet{pall2024comprehensive}, \citet{kengne2014noninvasive} & Empirical survey shift (NHANES $\to$ BRFSS) & Full retrospective target audit & Documented severe miscalibration & None (standard GBDT deployment) & Subgroup AUROC, Brier score, fairness gaps & Purely diagnostic audits; offers no constructive adaptation or selective mitigation framework. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Points of Agreement Across Paradigms}
+Across both the clinical biostatistical and computer science literature, there is strong, unanimous agreement on three fundamental principles:
+\begin{enumerate}
+    \item \textbf{Performance Degradation Under Shift is Inevitable:} Models trained in one environment experience substantial performance loss when deployed elsewhere without modification~\citep{finlayson2021clinician,pall2024comprehensive,li2025performance}.
+    \item \textbf{Internal Validation is Severely Overoptimistic:} Standard random cross-validation grossly overestimates generalizability, masking calibration collapse and fairness disparities~\citep{li2025performance,moons2019probast}.
+    \item \textbf{Label Scarcity is the Primary Practical Bottleneck:} While unsupervised methods are conceptually attractive, true clinical reliability cannot be verified without at least some supervised target verification~\citep{steyerberg2019clinical,davis2022open}.
+\end{enumerate}
+
+\subsection{Methodological Disagreements and Conflicts}
+Despite shared high-level goals, the reviewed disciplines exhibit sharp methodological conflicts:
+\paragraph{Invariance versus Proactive Adaptation:}
+Proponents of causal transportability~\citep{subbaswamy2019preventing} argue that models must be structurally constrained to rely only on invariant features across deployment sites, deliberately discarding features whose generating mechanisms vary. In contrast, practitioners of domain adaptation and model updating~\citep{steyerberg2019clinical,prabhu2021active} argue that discarding unstable predictors permanently cripples predictive power; they advocate for retaining predictive features and using limited target evidence to actively adapt their parameters.
+
+\paragraph{Calibration-First versus Discrimination-First Objectives:}
+Biostatisticians~\citep{vancalster2016calibration,steyerberg2004validation} emphasize that probability calibration is paramount for clinical risk stratification. Conversely, the machine learning active learning and domain adaptation literature~\citep{ash2020deep,prabhu2021active} almost exclusively optimizes discriminative accuracy and cross-entropy loss, treating calibration as an afterthought. As demonstrated by~\citet{ovadia2019can}, models optimized purely for accuracy frequently produce distorted, overconfident probabilities under shift.
+
+\paragraph{Full-Coverage Prediction versus Selective Abstention:}
+Epidemiological guidelines (such as TRIPOD+AI;~\citep{collins2024tripod}) traditionally presuppose that a deployed risk calculator must provide an output for every patient. In contrast, the machine learning selective prediction literature~\citep{geifman2017selective,kompa2021second} demonstrates that forcing 100\% coverage guarantees unacceptably high error rates on tail distributions, advocating for explicit reject options.

@@ -1,0 +1,41 @@
+\section{Active Learning and Limited Target Labels}
+\label{sec:active_learning}
+
+Active learning (AL) addresses scenarios where unlabelled data is abundant, but obtaining ground-truth labels is costly, constrained by human expert availability, or operationally restricted~\citep{settles2009active}. In diabetes screening, obtaining laboratory ground truth requires diagnostic fasting glucose or $\text{HbA}_{1\text{c}}$ tests. Active learning algorithms seek to maximize model performance by iteratively selecting the most informative subset of target candidates to query under a strict label budget $B \ll N_T$.
+
+\subsection{Taxonomy of Query Strategies}
+Active learning query functions fall into three primary methodological paradigms:
+
+\paragraph{Uncertainty Sampling:}
+The simplest and most widely adopted heuristic queries instances about which the current model is least confident~\citep{settles2009active}. For binary classification with predicted probability $p = f(x) \in [0, 1]$, margin sampling, least confidence, and entropy sampling are functionally equivalent, querying points where the posterior probability is closest to the decision threshold:
+\begin{equation}
+x^*_{\text{entropy}} = \arg\max_{x \in \mathcal{U}_T} \left[ -p \log_2(p) - (1-p) \log_2(1-p) \right] = \arg\min_{x \in \mathcal{U}_T} |p - 0.5|
+\label{eq:entropy_sampling}
+\end{equation}
+While effective in early iterations of $i.i.d.$ training, pure uncertainty sampling suffers from catastrophic failure under distribution shift: it is heavily prone to querying noisy outliers, unrepresentative points in low-density feature space, or individuals with unresolvable aleatoric ambiguity.
+
+\paragraph{Diversity and Geometric Representation:}
+To prevent outlier sampling, geometric approaches select a batch of unlabelled points that represent the underlying covariate manifold. The Core-Set formulation~\citep{sener2018active} frames active selection as a $k$-Center problem, finding a subset $\mathcal{S}$ of size $B$ that minimizes the maximum Euclidean distance from any unlabelled point to its nearest selected neighbor:
+\begin{equation}
+\min_{\mathcal{S}: |\mathcal{S}| \le B} \max_{x_i \in \mathcal{U}_T} \min_{x_j \in \mathcal{S} \cup \mathcal{L}_T} \| \phi(x_i) - \phi(x_j) \|_2
+\label{eq:coreset_objective}
+\end{equation}
+While core-set sampling guarantees uniform geometric coverage of the target distribution, it completely ignores model uncertainty, frequently wasting annotation budget on points that the current model already classifies correctly with high confidence.
+
+\paragraph{Hybrid Informative-Representative Selection:}
+Modern active learning unifies uncertainty and diversity. In standard deep learning, BADGE (Batch Active learning by Diverse, uncertain Gradient lower bounds;~\citep{ash2020deep}) embeds unlabelled candidates into the gradient space of the final layer and applies $k$-means++ initialization. Because the gradient embedding scales with predictive uncertainty while the vector orientation captures feature direction, BADGE guarantees that selected batches are simultaneously uncertain and diverse.
+
+In Active Domain Adaptation (ADA), \citet{prabhu2021active} introduced CLUE (Clustering Uncertainty-weighted Embeddings). CLUE weights the latent embedding space by predictive entropy $H(f(x))$ and performs weighted $k$-means clustering:
+\begin{equation}
+\min_{\mu_1, \dots, \mu_K} \sum_{i=1}^{N_T} H(f(x_i)) \min_{k} \| z_i - \mu_k \|_2^2
+\label{eq:clue_clustering}
+\end{equation}
+By sampling nearest neighbors to the cluster centers, CLUE prevents the acquisition of redundant uncertain samples, achieving superior target adaptation in computer vision benchmarks.
+
+\subsection{The Unresolved Gaps in Tabular Clinical Active Learning}
+Our systematic review reveals critical limitations in how active learning is currently applied to clinical prediction under population shift:
+\begin{enumerate}
+    \item \textbf{Omission of Calibration Objectives:} Active learning acquisition functions (including BADGE and CLUE) are derived strictly to maximize classification accuracy or minimize cross-entropy loss. They completely ignore probability calibration (ECE and Brier score). In healthcare, selecting samples that rapidly calibrate the model's risk estimates is far more valuable than simply shifting the 0/1 decision boundary.
+    \item \textbf{Sample Redundancy in Batch Acquisition:} In clinical screening, target labels cannot be acquired sequentially one-by-one; they must be queried in a single batch (e.g., ordering 50 laboratory tests simultaneously for a regional clinic). Pure uncertainty sampling results in acute redundancy, querying dozens of near-identical demographic profiles (e.g., individuals aged 62 with identical BMI and hypertension).
+    \item \textbf{The Post-Labelling Dilemma (What Happens to Unlabelled Patients?):} Active learning views label acquisition solely as a training-phase mechanism. Once the budget $B$ is exhausted and the model is adapted, standard AL forces the model to predict on 100\% of the remaining unlabelled target cohort. It fails to recognize that the very uncertainty metrics used to query labels during adaptation can serve at test time as a **selective reject option** to safely abstain on patients whose risk remains unresolvable.
+\end{enumerate}

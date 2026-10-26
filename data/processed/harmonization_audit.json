@@ -1,0 +1,78 @@
+{
+    "nhanes_sample_size": 11848,
+    "nhanes_diabetes_prevalence": 0.187542201215395,
+    "brfss_sample_size": 253680,
+    "brfss_diabetes_prevalence": 0.13933301797540207,
+    "covariate_comparison": {
+        "HighBP": {
+            "nhanes_mean": 0.3817521944632005,
+            "nhanes_std": 0.4858367818663421,
+            "brfss_mean": 0.4290011037527594,
+            "brfss_std": 0.4949344626899013,
+            "mean_difference": 0.04724890928955888
+        },
+        "HighChol": {
+            "nhanes_mean": 0.3817521944632005,
+            "nhanes_std": 0.4858367818663421,
+            "brfss_mean": 0.4241209397666351,
+            "brfss_std": 0.49420980465688485,
+            "mean_difference": 0.042368745303434596
+        },
+        "BMI": {
+            "nhanes_mean": 29.4586006076975,
+            "nhanes_std": 7.017496153631587,
+            "brfss_mean": 28.382363607694735,
+            "brfss_std": 6.608694201406008,
+            "mean_difference": -1.0762370000027666
+        },
+        "Smoker": {
+            "nhanes_mean": 0.4035280216070223,
+            "nhanes_std": 0.4906255947128016,
+            "brfss_mean": 0.44316855881425415,
+            "brfss_std": 0.49676066677856323,
+            "mean_difference": 0.039640537207231874
+        },
+        "Stroke": {
+            "nhanes_mean": 0.04068197164078326,
+            "nhanes_std": 0.1975607326155462,
+            "brfss_mean": 0.04057079785556607,
+            "brfss_std": 0.19729409940016232,
+            "mean_difference": -0.00011117378521718901
+        },
+        "HeartDiseaseorAttack": {
+            "nhanes_mean": 0.0649054692775152,
+            "nhanes_std": 0.24636938199247418,
+            "brfss_mean": 0.09418558814254178,
+            "brfss_std": 0.29208731475075544,
+            "mean_difference": 0.029280118865026586
+        },
+        "PhysActivity": {
+            "nhanes_mean": 0.6729405806887239,
+            "nhanes_std": 0.4691589638718906,
+            "brfss_mean": 0.7565436770734784,
+            "brfss_std": 0.42916904339704554,
+            "mean_difference": 0.0836030963847545
+        },
+        "GenHlth": {
+            "nhanes_mean": 2.8827650236326807,
+            "nhanes_std": 0.9013163243583747,
+            "brfss_mean": 2.5113923052664773,
+            "brfss_std": 1.0684773622803934,
+            "mean_difference": -0.37137271836620345
+        },
+        "Sex": {
+            "nhanes_mean": 0.4833727211343687,
+            "nhanes_std": 0.4997445473938749,
+            "brfss_mean": 0.4403421633554084,
+            "brfss_std": 0.4964291631185051,
+            "mean_difference": -0.04303055777896031
+        },
+        "Age": {
+            "nhanes_mean": 6.467927076299797,
+            "nhanes_std": 3.7292269500151995,
+            "brfss_mean": 8.032119205298013,
+            "brfss_std": 3.0542204341684838,
+            "mean_difference": 1.564192128998216
+        }
+    }
+}

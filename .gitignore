@@ -1,0 +1,39 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Raw data files (downloaded via python data/download_datasets.py)
+data/raw/
+*.xpt
+*.XPT
+
+# Large uncompressed target datasets (generated via python data/harmonize_datasets.py)
+data/processed/brfss_harmonized.csv
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+
+# Operating System Files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE files
+.vscode/
+.idea/

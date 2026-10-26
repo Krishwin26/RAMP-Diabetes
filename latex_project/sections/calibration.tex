@@ -1,0 +1,58 @@
+\section{Uncertainty Estimation and Probability Calibration}
+\label{sec:calibration}
+
+In clinical medicine, a risk prediction model is actionable only if its output probabilities are \textit{well-calibrated}~\citep{vancalster2016calibration,collins2024tripod}. Formally, a probabilistic binary classifier $f: \mathcal{X} \to [0, 1]$ is perfectly calibrated if, among patients assigned a predicted risk $\hat{P} = p$, the true conditional event rate equals $p$:
+\begin{equation}
+P(Y = 1 \mid \hat{P} = p) = p, \quad \forall p \in [0, 1]
+\label{eq:perfect_calibration}
+\end{equation}
+
+\subsection{The Clinical Calibration Hierarchy}
+In their foundational methodological framework, \citet{vancalster2016calibration} established a four-level hierarchy of calibration that operationalizes clinical reliability:
+\begin{enumerate}
+    \item \textbf{Mean Calibration (Calibration-in-the-Large):} The average predicted probability across the entire cohort equals the overall observed event rate: $\mathbb{E}[\hat{P}] = \mathbb{E}[Y]$. This verifies whether the model correctly captures overall disease prevalence in the target setting.
+    \item \textbf{Weak Calibration:} Assesses whether predicted probabilities are systematically too extreme or too modest through a logistic calibration model:
+    \begin{equation}
+    \text{logit}(P(Y=1 \mid \hat{P})) = \alpha + \beta \cdot \text{logit}(\hat{P})
+    \label{eq:logistic_calibration}
+    \end{equation}
+    Weak calibration requires an intercept $\alpha = 0$ and a calibration slope $\beta = 1$. A slope $\beta < 1$ indicates that predictions are overfitted and too extreme (overconfidence in low and high tails), whereas $\beta > 1$ indicates under-confident risk predictions.
+    \item \textbf{Moderate Calibration:} Requires that the flexible, non-parametric calibration curve (estimated via loess smoothing or natural cubic splines) lies exactly on the 45-degree diagonal across the entire range of predictions: $P(Y=1 \mid \hat{P} = p) = p$ for all $p$. Moderate calibration is the minimum standard required for safe risk-stratified clinical decision-making.
+    \item \textbf{Strong Calibration:} Demands that calibration holds conditionally within every subgroup defined by any combination of covariates: $P(Y=1 \mid \hat{P} = p, X = x) = p$. Strong calibration is practically impossible to verify in finite sample sizes without restrictive parametric assumptions.
+\end{enumerate}
+
+\subsection{Calibration Evaluation Metrics}
+A critical finding of our review is that conventional Expected Calibration Error (ECE) is fundamentally flawed when applied to imbalanced clinical data.
+\paragraph{Expected Calibration Error (ECE):} \citet{guo2017calibration} bin predicted probabilities into $M$ equal-width intervals $I_m = (\frac{m-1}{M}, \frac{m}{M}]$:
+\begin{equation}
+\text{ECE} = \sum_{m=1}^M \frac{|B_m|}{N} \left| \text{acc}(B_m) - \text{conf}(B_m) \right|
+\label{eq:ece}
+\end{equation}
+where $\text{acc}(B_m)$ is the empirical event rate and $\text{conf}(B_m)$ is the average predicted probability in bin $B_m$. In diabetes screening, population prevalence is typically $10\%$--$15\%$, clustering the vast majority of predictions in the lowest bins. Equal-width binning leaves high-risk bins virtually empty, causing unstable variance and masking severe miscalibration.
+
+\paragraph{Adaptive Calibration Error (ACE):} To resolve binning sensitivity, \citet{nixon2019measuring} proposed Adaptive Calibration Error (ACE), which uses equal-mass (quantile) binning such that every bin contains exactly $N/M$ observations:
+\begin{equation}
+\text{ACE} = \frac{1}{M} \sum_{m=1}^M \left| \text{acc}(B_m) - \text{conf}(B_m) \right|, \quad \text{where } |B_m| = \frac{N}{M}
+\label{eq:ace}
+\end{equation}
+ACE ensures that high-risk tail individuals receive equal statistical weight in the calibration audit.
+
+\paragraph{Brier Score Decomposition:} The Brier score $\text{BS} = \frac{1}{N}\sum_{i=1}^N (\hat{p}_i - y_i)^2$ is a strictly proper scoring rule that simultaneously measures discrimination and calibration. Murphy's decomposition expresses the Brier score as:
+\begin{equation}
+\text{BS} = \text{Reliability} - \text{Resolution} + \text{Uncertainty}
+\end{equation}
+where $\text{Reliability}$ directly measures calibration distance from the diagonal, $\text{Resolution}$ measures the model's ability to separate outcomes, and $\text{Uncertainty} = \bar{y}(1-\bar{y})$ is the irreducible entropy of the outcome in the cohort.
+
+\subsection{Post-Hoc Recalibration Methods}
+When a pre-trained model exhibits miscalibration, post-hoc recalibration maps raw scores to calibrated probabilities:
+\begin{itemize}
+    \item \textbf{Platt Scaling / Logistic Recalibration:} Fits a two-parameter logistic regression model ($\alpha, \beta$) on a target validation split~\citep{steyerberg2004validation}. Highly sample-efficient and robust on small samples.
+    \item \textbf{Temperature Scaling:} \citet{guo2017calibration} introduced a single-parameter variant for neural networks: $\hat{p} = \sigma(z / T)$, where $T > 0$ softens or sharpens logits. While effective in $i.i.d.$ vision tasks, temperature scaling cannot adjust the calibration intercept $\alpha$, making it unable to correct for prior probability (prevalence) shift.
+    \item \textbf{Beta and Dirichlet Calibration:} \citet{kull2019beyond} introduced Dirichlet calibration with Off-Diagonal and Intercept Regularization (ODIR), extending Beta calibration to multivariable settings and outperforming temperature scaling across tabular models.
+    \item \textbf{Weighted Conformal Prediction:} \citet{tibshirani2019conformal} proved that standard conformal prediction coverage breaks down under covariate shift. By weighting nonconformity scores by the likelihood ratio $w(x) = P_T(x)/P_S(x)$, weighted conformal prediction restores finite-sample validity under shift.
+\end{itemize}
+
+\subsection{Empirical Evidence: Calibration Collapse Under Shift}
+In a benchmark across 12 uncertainty quantification methods, \citet{ovadia2019can} established that **model calibration degrades monotonically as distribution shift increases**. Crucially, post-hoc recalibration methods fitted on source validation data completely lose their calibration guarantees under target shift. While Deep Ensembles~\citep{lakshminarayanan2017simple} provide the most robust epistemic uncertainty representations under moderate shift, even ensemble probabilities drift under domain migration. 
+
+This empirical evidence confirms a foundational premise of our research: **calibration cannot be solved in the source domain alone**. Achieving moderate calibration in a new target population strictly requires target-aware recalibration using target evidence.

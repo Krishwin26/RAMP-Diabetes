@@ -1,0 +1,32 @@
+\section{Limitations and Ethical Considerations}
+\label{sec:limitations}
+
+A rigorous machine learning research project in healthcare must critically evaluate its own clinical limitations, ethical implications, and translation boundaries.
+
+\subsection{Data Modality and Measurement Incompatibilities}
+A primary limitation of using public surveillance cohorts (NHANES and BRFSS) is the asymmetry in outcome ascertainment:
+\begin{itemize}
+    \item \textbf{Survey Self-Reporting versus Laboratory Confirmation:} In NHANES, diabetes diagnoses are augmented with objective clinical chemistry ($\text{HbA}_{1\text{c}}$ and fasting blood glucose), capturing undiagnosed diabetes cases. In contrast, BRFSS relies entirely on self-reported doctor diagnoses. Consequently, a portion of the apparent population shift from NHANES to BRFSS reflects diagnostic underreporting rather than pure epidemiological difference.
+    \item \textbf{Recall and Response Biases:} Telephone survey participation (BRFSS) is susceptible to non-response bias and survival bias, as institutionalized, severely ill, or unstably housed populations are systematically underrepresented.
+\end{itemize}
+
+\subsection{Algorithmic Fairness and Subgroup Disparities}
+As documented by~\citet{pall2024comprehensive}, predictive models often exhibit severe fairness disparities across demographic strata. In diabetes screening, this disparity is particularly acute with respect to **age**:
+\begin{itemize}
+    \item Models trained on general adult populations frequently demonstrate significantly lower discriminative accuracy in elderly adults ($\ge 60$ years), where cardiovascular comorbidities, hypertension, and elevated BMI are highly prevalent across both diabetic and non-diabetic individuals.
+    \item Selective prediction introduces a unique ethical risk: **disproportionate abstention**. If the model abstains significantly more often on elderly, minoritized, or multimorbid patients, it effectively denies automated screening to the very populations at highest clinical risk. Our proposed evaluation framework mandates explicit auditing of coverage parity across protected attributes.
+\end{itemize}
+
+\subsection{Clinical Consequences of Miscalibration}
+Miscalibrated risk predictions carry distinct clinical harms:
+\begin{itemize}
+    \item \textbf{Overconfident Overestimation (False Positives):} Triggers unnecessary clinical anxiety, costly second-tier diagnostic lab testing, and potential overtreatment.
+    \item \textbf{Overconfident Underestimation (False Negatives):} Fails to identify individuals in early dysglycemia or pre-diabetes, causing missed opportunities for lifestyle intervention before irreversible microvascular complications develop.
+\end{itemize}
+Selective prediction serves as an essential safety layer to mitigate these hazards by flagging high-uncertainty patients for direct clinical review.
+
+\subsection{Retrospective Evaluation versus Prospective Translation}
+Finally, we emphasize the fundamental boundary between retrospective machine learning research and clinical deployment:
+\begin{quote}
+\textit{The proposed framework is designed strictly for retrospective observational research. Retrospective validation on historical survey data does not establish prospective clinical efficacy, patient outcome improvement, or safety in clinical workflows. Before any such system could be considered for operational clinical decision support, it would require prospective clinical trials, workflow integration studies, and formal regulatory evaluation under software-as-a-medical-device (SaMD) frameworks.}
+\end{quote}

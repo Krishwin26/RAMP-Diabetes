@@ -1,0 +1,77 @@
+\section{Proposed Technical Methodology and Experimental Design}
+\label{sec:proposed_methodology}
+
+This section describes the preliminary architectural design of the proposed RAMP-Diabetes framework and specifies an empirical evaluation protocol to test the research hypotheses. 
+
+\textit{Important Clarification:} In accordance with research integrity standards, RAMP-Diabetes is presented here as a formal technical proposal and conceptual architecture. It does not represent an already completed or clinically validated system.
+
+\subsection{RAMP-Diabetes Architectural Framework}
+RAMP-Diabetes is formulated as a **hierarchical bi-level decision policy** operating across two distinct operational timescales, as visualized in the methodological architecture diagram (Figure~\ref{fig:methodology_flowchart}).
+
+\subsubsection{Level 1: Population Maintenance Policy (Cohort Level)}
+Given a base model $f_{\theta_S}$ trained on source domain $\mathcal{D}_S$ (NHANES) and an unlabelled target cohort $\mathcal{U}_T$ (BRFSS), Level 1 operates under a strict budget constraint of $B$ actively queried diagnostic labels:
+
+\paragraph{Step 1.1 (Informative-Representative Target Querying):}
+Rather than selecting instances solely by boundary uncertainty, the acquisition function combines predictive entropy and local target feature density:
+\begin{equation}
+\alpha(x) = H\left(f_{\theta_S}(x)\right) \times \left[ \frac{1}{k} \sum_{x' \in \mathcal{N}_k(x)} \exp\left(-\frac{\|x - x'\|^2}{2\sigma^2}\right) \right]
+\label{eq:ramp_acquisition}
+\end{equation}
+The budget set $\mathcal{L}_T = \{(x_k^T, y_k^T)\}_{k=1}^B$ is selected via $k$-means++ facility location across the top candidate quantiles of $\alpha(x)$, guaranteeing that queried patients are both diagnostically ambiguous and demographically representative of target clusters.
+
+\paragraph{Step 1.2 (Hierarchical Action Selection):}
+Using 5-fold cross-validation on $\mathcal{L}_T$, the policy evaluates three candidate model updating actions:
+\begin{itemize}
+    \item \textbf{Action $a_0$ (Retain):} Deploy source model $f^*(x) = f_{\theta_S}(x)$ directly ($\Delta k = 0$ parameters).
+    \item \textbf{Action $a_1$ (Recalibrate):} Fit two-parameter logistic recalibration $f^*(x) = \sigma(\alpha + \beta \cdot \text{logit}(f_{\theta_S}(x)))$ with shrinkage penalty $\lambda (\beta - 1)^2$ ($\Delta k = 2$ parameters).
+    \item \textbf{Action $a_2$ (Residual Adaptation):} Train a shallow residual gradient-boosted decision tree ensemble $h_\psi(x)$ on $\mathcal{L}_T$ with high learning-rate shrinkage ($0.05$) to predict residual log-odds: $f^*(x) = \sigma\left( \text{logit}(f^*(x; a_1)) + h_\psi(x) \right)$ ($\Delta k = K_{\text{trees}}$ parameters).
+\end{itemize}
+The deployed model $f^*$ is selected by minimizing regularized target reliability:
+\begin{equation}
+\pi_{\text{pop}} = \arg\min_{a \in \{a_0, a_1, a_2\}} \left[ \widehat{\text{Brier}}(\mathcal{L}_T; a) + \gamma_1 \cdot \widehat{\text{ECE}}(\mathcal{L}_T; a) + \gamma_2 \cdot \text{Complexity}(a) \right]
+\label{eq:action_selection}
+\end{equation}
+
+\subsubsection{Level 2: Selective Prediction Policy (Patient Level)}
+During test-time deployment, for every incoming target patient $x \in \mathcal{T}$, Level 2 evaluates a dual-gated reject option $r(x) \in \{0, 1\}$:
+\begin{enumerate}
+    \item \textbf{Aleatoric Ambiguity Metric:} $u_{\text{amb}}(x) = 1 - 2 \cdot |f^*(x) - 0.5| \in [0, 1]$, measuring proximity to maximum diagnostic ambiguity.
+    \item \textbf{Epistemic Novelty Metric:} $u_{\text{nov}}(x) = \min_{c \in \{0, 1\}} (x - \mu_c)^T \Sigma^{-1} (x - \mu_c)$, computing shrinkage Mahalanobis distance to target cluster centroids in feature space.
+\end{enumerate}
+The patient-level decision rule is:
+\begin{equation}
+r(x) = \mathbb{I}\left( u_{\text{amb}}(x) \le \tau_{\text{amb}} \;\land\; u_{\text{nov}}(x) \le \tau_{\text{nov}} \right)
+\label{eq:dual_reject_rule}
+\end{equation}
+If $r(x) = 1$, the model outputs calibrated risk probability $p^* = f^*(x)$. If $r(x) = 0$, the model abstains and outputs an alert flag $\bot$ recommending confirmatory diagnostic evaluation. Thresholds $\tau_{\text{amb}}$ and $\tau_{\text{nov}}$ are calibrated on target validation folds to maximize coverage subject to a user-specified selective risk ceiling $\epsilon_{\text{target}}$.
+
+\subsection{Experimental Design and Evaluation Suite}
+
+\subsubsection{Dataset Sources and Harmonization Protocol}
+\begin{itemize}
+    \item \textbf{Source Cohort (Development):} CDC NHANES pooled cycles 2013--2020 ($n \approx 15,000$ adults aged $\ge 20$). Outcome defined by laboratory-confirmed $\text{HbA}_{1\text{c}} \ge 6.5\%$ or diagnosed diabetes.
+    \item \textbf{Target Cohort (External Validation):} CDC BRFSS annual surveillance cycles 2020--2022 ($n > 1,000,000$ adults). Outcome defined by self-reported clinical diagnosis.
+    \item \textbf{Feature Harmonization:} Standardize overlapping non-invasive predictors: age (binned to 5-year brackets), sex, BMI, hypertension status, smoking history, physical exercise, and general health rating.
+\end{itemize}
+
+\subsubsection{Baseline Methods for Benchmarking}
+RAMP-Diabetes will be directly benchmarked against 10 established methods:
+\begin{enumerate}
+    \item \textit{Static Baselines:} Source XGBoost, Source Logistic Regression (no adaptation).
+    \item \textit{Recalibration Baselines:} Temperature Scaling~\citep{guo2017calibration}, Platt Scaling~\citep{steyerberg2004validation}, Beta Calibration~\citep{kull2019beyond}.
+    \item \textit{Unsupervised Domain Adaptation:} DANN~\citep{ganin2016domain}, Deep CORAL~\citep{sun2016deep}, Tent~\citep{wang2021tent}.
+    \item \textit{Active Learning Baselines:} Uniform Random Sampling, Uncertainty Sampling~\citep{settles2009active}, Core-Set~\citep{sener2018active}, CLUE~\citep{prabhu2021active}, BADGE~\citep{ash2020deep}.
+    \item \textit{Selective Classification Baselines:} Softmax Response~\citep{geifman2017selective}, SelectiveNet~\citep{geifman2019selectivenet}, Learning to Defer~\citep{mozannar2020consistent}.
+\end{enumerate}
+
+\subsubsection{Core Experimental Evaluations}
+\begin{itemize}
+    \item \textbf{Experiment 1: Target Label Efficiency Curves:} Measure AUROC, Brier score, and ECE as a function of target budget $B \in \{25, 50, 75, 100, 150, 200\}$.
+    \item \textbf{Experiment 2: Risk-Coverage Pareto Analysis:} Plot selective risk versus coverage $\Phi \in [0.60, 1.00]$, computing the Area Under the Risk-Coverage Curve (AURC).
+    \item \textbf{Experiment 3: Calibration Verification:} Construct loess-smoothed calibration curves; report calibration intercept, calibration slope, and Adaptive Calibration Error (ACE).
+    \item \textbf{Experiment 4: Subgroup Disparity Audit:} Evaluate performance and coverage parity across age ($\ge 60$ vs. $< 60$), sex, and race/ethnicity subgroups.
+    \item \textbf{Experiment 5: Full Component Ablation Study:} Systematically ablate (i) active query selection (replacing with random sampling), (ii) hierarchical action selection (forcing adaptation), and (iii) dual-threshold reject option (reverting to single-threshold softmax response).
+\end{itemize}
+
+\subsubsection{Reproducibility Controls and Anti-Leakage Safeguards}
+All survey splits are strictly isolated at the participant identifier level (`SEQN` in NHANES; cluster/stratum variables in BRFSS). Target test sets are permanently sequestered and never accessed during active query selection, model recalibration, or threshold optimization. All experiments will be replicated across 10 random seeds with $95\%$ bootstrap confidence intervals ($1,000$ resamples) and paired Wilcoxon signed-rank significance tests.

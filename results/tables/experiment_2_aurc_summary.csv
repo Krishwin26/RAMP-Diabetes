@@ -1,0 +1,13 @@
+Seed,Method,AURC
+0,Unadapted Softmax Response,0.03387566580171378
+0,RAMP-Diabetes (Dual Rejector),0.034618869559823025
+0,Recalibrated Softmax Response,0.03335361029902363
+0,SelectiveNet (Geifman 2019),0.033181201317707354
+1,Unadapted Softmax Response,0.0336254708043411
+1,RAMP-Diabetes (Dual Rejector),0.034657818777166866
+1,Recalibrated Softmax Response,0.033379313281424045
+1,SelectiveNet (Geifman 2019),0.034146599266763965
+2,Unadapted Softmax Response,0.032546554217158005
+2,RAMP-Diabetes (Dual Rejector),0.034221207532953504
+2,Recalibrated Softmax Response,0.032161100277927596
+2,SelectiveNet (Geifman 2019),0.03187772519519926

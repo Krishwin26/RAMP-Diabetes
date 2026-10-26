@@ -1,0 +1,46 @@
+\section{Domain Adaptation and Few-Shot Learning}
+\label{sec:domain_adaptation}
+
+Domain adaptation (DA) encompasses transfer learning techniques designed to mitigate distribution shift between a source domain $\mathcal{D}_S$ and a target domain $\mathcal{D}_T$~\citep{ganin2016domain}. In biomedical informatics, DA has been investigated extensively for medical imaging and natural language processing. However, applying mainstream domain adaptation paradigms to tabular clinical risk prediction introduces profound theoretical and practical challenges.
+
+\subsection{Unsupervised Domain Adaptation: Adversarial and Metric Alignment}
+The dominant paradigm in modern domain adaptation is Unsupervised Domain Adaptation (UDA), which presumes access to abundant labeled source data alongside unlabelled target data ($N_T \gg 0$, but zero target labels).
+
+\paragraph{Adversarial Representation Alignment:}
+The Domain-Adversarial Neural Network (DANN;~\citep{ganin2016domain}) optimizes a feature extractor $G_f$ using a Gradient Reversal Layer (GRL) to simultaneously minimize classification loss on source labels while maximizing the classification loss of an adversarial domain discriminator $G_d$. Formally, DANN minimizes an empirical upper bound on the target risk derived from the $\mathcal{H}\Delta\mathcal{H}$-divergence:
+\begin{equation}
+\mathcal{L}_{\text{DANN}}(\theta_f, \theta_y, \theta_d) = \frac{1}{N_S} \sum_{i=1}^{N_S} \ell_y(G_y(G_f(x_i^S)), y_i^S) - \lambda_d \left[ \frac{1}{N_S} \sum_{i=1}^{N_S} \ell_d(G_d(G_f(x_i^S)), 0) + \frac{1}{N_T} \sum_{j=1}^{N_T} \ell_d(G_d(G_f(x_j^T)), 1) \right]
+\label{eq:dann_objective}
+\end{equation}
+
+\paragraph{Statistical Metric Alignment:}
+Alternative metric-based methods, such as Deep CORAL~\citep{sun2016deep}, bypass min-max game instabilities by directly penalizing the Frobenius norm between the sample covariance matrices of source and target feature activations:
+\begin{equation}
+\mathcal{L}_{\text{CORAL}} = \frac{1}{4 d^2} \| C_S - C_T \|_F^2
+\label{eq:coral_loss}
+\end{equation}
+where $C_S$ and $C_T$ denote the second-order covariance matrices of deep representations.
+
+\subsection{Why Mainstream Unsupervised DA Fails on Tabular Clinical Risk Models}
+While DANN and CORAL have achieved remarkable success on computer vision benchmarks, our systematic review identifies three fundamental reasons why they collapse when applied to tabular diabetes prediction:
+\begin{enumerate}
+    \item \textbf{Destruction of Probability Calibration:} Adversarial feature alignment forces latent representations of source and target cohorts to overlap completely. In doing so, it frequently warps posterior class separations, compressing or distorting predicted probabilities~\citep{ovadia2019can}. An adversarially aligned network may achieve acceptable classification accuracy on balanced benchmarks, but its predicted probabilities cease to reflect empirical event frequencies. In clinical medicine, this calibration destruction is unacceptable.
+    \item \textbf{Failure Under Label Shift and Conditional Drift:} Ben-David's classical domain adaptation theory establishes that adversarial alignment bounds target risk only if the optimal joint hypothesis error $\lambda^* = \arg\min_h [\epsilon_S(h) + \epsilon_T(h)]$ is negligible. Under label shift ($P_S(Y) \neq P_T(Y)$), forcing marginal feature distributions $P_S(G_f(X))$ and $P_T(G_f(X))$ to align guarantees that conditional class distributions will be corrupted, misclassifying target individuals to artificially match source class proportions.
+    \item \textbf{Incompatibility with Tree-Based Architectures:} Tabular clinical prediction is overwhelmingly led by tree-based ensembles (XGBoost, LightGBM)~\citep{pall2024comprehensive}. Continuous adversarial backpropagation through non-differentiable split thresholds is computationally intractable, forcing researchers to use neural networks that frequently underperform on tabular survey data.
+\end{enumerate}
+
+\subsection{Test-Time Adaptation and Its Inherent Risk}
+Recent research has advanced Test-Time Adaptation (TTA), notably Tent~\citep{wang2021tent}, which adapts a pre-trained model to target data during inference without source access. Tent optimizes batch normalization affine parameters by minimizing the Shannon entropy of predicted test distributions:
+\begin{equation}
+\mathcal{L}_{\text{Tent}} = -\sum_{c \in \{0, 1\}} \hat{p}_c(x) \log \hat{p}_c(x)
+\end{equation}
+In image classification, minimizing entropy forces sharper, more confident decision boundaries. However, in clinical risk assessment, **entropy minimization is dangerous**: it penalizes predictive uncertainty and actively forces the model to be overconfident on ambiguous patients, directly worsening Expected Calibration Error (ECE)~\citep{guo2017calibration}.
+
+\subsection{Few-Shot Meta-Learning and Sample Scarcity}
+Few-shot meta-learning algorithms, such as Model-Agnostic Meta-Learning (MAML;~\citep{finn2017model}), learn an initialization $\theta$ that can adapt to new tasks via few gradient steps on a small support set:
+\begin{equation}
+\min_\theta \sum_{\mathcal{T}_i} \mathcal{L}_{\mathcal{T}_i}\left( \theta - \alpha \nabla_\theta \mathcal{L}_{\mathcal{T}_i}(\theta) \right)
+\end{equation}
+While sample-efficient at test time, MAML requires a meta-training distribution over hundreds of distinct tasks. In chronic disease epidemiology, researchers typically possess only one or two massive source cohorts (e.g., NHANES), making episode-based meta-learning practically inapplicable. 
+
+Consequently, the literature demonstrates that unsupervised domain adaptation and meta-learning are ill-suited for clinical diabetes screening. Instead, what is needed is a method that explicitly utilizes a small, actively acquired budget of target labels ($B \in [25, 200]$) to recalibrate or fine-tune models while strictly preserving probability calibration.

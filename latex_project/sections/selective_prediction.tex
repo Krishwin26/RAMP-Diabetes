@@ -1,0 +1,67 @@
+\section{Selective Prediction and Reject-Option Methods}
+\label{sec:selective_prediction}
+
+In high-stakes clinical decision support, forcing a machine learning model to make an autonomous prediction on every incoming patient is both clinically hazardous and methodologically flawed~\citep{kompa2021second,hendrickx2024machine}. When a model encounters an individual whose feature profile lies in an ambiguous decision region or in an unrepresented out-of-distribution space, the safest clinical action is to \textit{abstain}—deferring the individual to expert clinical evaluation, secondary diagnostic testing, or targeted monitoring.
+
+\subsection{Formal Theory of Selective Classification}
+Following the foundational formulation by~\citet{geifman2017selective}, a selective classifier is defined as a pair $(f, g)$, where $f: \mathcal{X} \to \mathcal{Y}$ is the predictive model and $g: \mathcal{X} \to \{0, 1\}$ is a selection (rejection) function:
+\begin{equation}
+(f, g)(x) = \begin{cases}
+f(x), & \text{if } g(x) = 1 \quad (\text{Predict}) \\
+\bot, & \text{if } g(x) = 0 \quad (\text{Abstain / Defer})
+\end{cases}
+\label{eq:selective_pair}
+\end{equation}
+The performance of a selective classifier is governed by two dual metrics:
+\begin{itemize}
+    \item \textbf{Coverage $\Phi(g)$:} The expected proportion of instances on which the model issues a prediction:
+    \begin{equation}
+    \Phi(g) = \mathbb{E}_{x \sim P}[g(x)]
+    \label{eq:coverage}
+    \end{equation}
+    \item \textbf{Selective Risk $\mathcal{R}(f, g)$:} The expected loss of the model evaluated strictly over the covered (non-rejected) subset:
+    \begin{equation}
+    \mathcal{R}(f, g) = \frac{\mathbb{E}_{(x, y) \sim P}[\ell(f(x), y) \cdot g(x)]}{\Phi(g)}
+    \label{eq:selective_risk}
+    \end{equation}
+\end{itemize}
+By varying the rejection threshold, researchers construct **Risk-Coverage (RC) curves**, mapping the trade-off between coverage and predictive error. For a well-ordered rejection function, decreasing coverage systematically purges misclassifications, driving selective risk toward zero~\citep{geifman2017selective}.
+
+\subsection{Architectural Paradigms: Post-Hoc versus Joint Optimization}
+Two primary paradigms exist for constructing the selection function $g(x)$:
+
+\paragraph{Post-Hoc Confidence Thresholding (Softmax Response):}
+The classifier $f$ is trained conventionally, and rejection is determined at test time by thresholding the maximum predicted probability or posterior margin:
+\begin{equation}
+g_{\text{SR}}(x; \tau) = \mathbb{I}\left( \max_{c} \hat{p}_c(x) \ge \tau \right)
+\label{eq:softmax_response}
+\end{equation}
+While simple and model-agnostic, post-hoc thresholding relies entirely on the quality of model calibration: if the classifier is overconfident on false predictions, $g_{\text{SR}}$ fails to abstain on errors.
+
+\paragraph{Joint Optimization (SelectiveNet):}
+To overcome the limitations of post-hoc scoring, \citet{geifman2019selectivenet} introduced SelectiveNet, a deep architecture with three parallel heads: a prediction head $f$, a selection head $g$, and an auxiliary prediction head $h$. SelectiveNet optimizes a convex combination of selective loss and coverage penalty:
+\begin{equation}
+\mathcal{L}_{\text{SelectiveNet}} = \alpha \mathcal{L}_{\text{selective}}(f, g) + (1-\alpha) \mathcal{L}_{\text{standard}}(h) + \lambda \max(0, c - \Phi(g))^2
+\label{eq:selectivenet_loss}
+\end{equation}
+where $c$ is a user-specified target coverage constraint. Joint optimization forces feature representations to actively separate certifiably predictable samples from ambiguous cases.
+
+\paragraph{Consistent Learning to Defer (L2D):}
+Addressing human-AI collaboration directly, \citet{mozannar2020consistent} reformulated the reject option into an expert deferral problem. Traditional reject options assume that abstention incurs a static cost. In contrast, Learning to Defer explicitly models the accuracy of a human clinician $m \in \mathcal{Y}$. By optimizing a Bayes-consistent surrogate loss over an augmented label space $\mathcal{Y} \cup \{\bot\}$, L2D learns to defer specifically when the clinician is more likely to be correct than the algorithm:
+\begin{equation}
+\mathcal{L}_{\text{defer}}(f, g) = -\log\left(\frac{e^{f_y(x)}}{e^{g(x)} + \sum_{y'} e^{f_{y'}(x)}}\right) - \mathbb{I}(m = y) \log\left(\frac{e^{g(x)}}{e^{g(x)} + \sum_{y'} e^{f_{y'}(x)}}\right)
+\label{eq:l2d_loss}
+\end{equation}
+
+\subsection{Ambiguity Rejection versus Novelty Rejection}
+In their comprehensive 2024 survey, \citet{hendrickx2024machine} established a vital taxonomic distinction between two fundamentally different types of rejection:
+\begin{enumerate}
+    \item \textbf{Ambiguity Rejection:} Occurs when an instance lies near the classification boundary where class overlap is high (aleatoric uncertainty). Here, the model possesses high knowledge about the feature region, but the true label is inherently stochastic.
+    \item \textbf{Novelty Rejection:} Occurs when an instance lies in a low-density, out-of-distribution region far from training support (epistemic uncertainty). Here, the model lacks adequate sample evidence to make a certifiable claim.
+\end{enumerate}
+Crucially, \citet{hendrickx2024machine} emphasized that existing selective prediction methods almost universally rely on a single uncertainty metric (such as softmax confidence), which conflates ambiguity and novelty.
+
+\subsection{Clinical Applicability: The "Second Opinion" Safety Valve}
+In clinical healthcare, \citet{kompa2021second} demonstrated that communicating predictive uncertainty through selective abstention serves as an indispensable safety valve. In empirical evaluations across intensive care mortality and diabetic retinopathy screening, allowing the model to abstain on the $10\%$--$20\%$ most uncertain patients yielded substantial, statistically significant gains in precision for the remaining automated cohort.
+
+However, our literature synthesis reveals that **existing selective prediction models are fundamentally static**: they evaluate rejection in the development environment or assume stationary expert behavior. When deployed under population shift, both the prediction function $f$ and the rejection function $g$ suffer from distribution drift. An unadapted rejection threshold calibrated on source validation data will fail to bound target selective risk, proving that selective prediction must be coupled with target-aware model recalibration and adaptation.

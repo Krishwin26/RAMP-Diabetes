@@ -1,0 +1,76 @@
+\begin{tikzpicture}[
+    node distance=1.3cm and 1.8cm,
+    block/.style={rectangle, draw=blue!80!black, fill=blue!5, rounded corners=3pt, thick, align=center, font=\footnotesize, inner sep=5pt},
+    decision/.style={diamond, draw=red!80!black, fill=red!5, aspect=1.8, thick, align=center, font=\scriptsize, inner sep=2pt},
+    data/.style={rectangle, draw=teal!80!black, fill=teal!5, rounded corners=3pt, thick, align=center, font=\footnotesize, inner sep=5pt},
+    output/.style={rectangle, draw=green!80!black, fill=green!5, rounded corners=3pt, thick, align=center, font=\footnotesize, inner sep=5pt},
+    defer/.style={rectangle, draw=purple!80!black, fill=purple!5, rounded corners=3pt, thick, align=center, font=\footnotesize, inner sep=5pt},
+    line/.style={->, >=stealth, thick, draw=gray!80!black}
+]
+
+% Phase 1: Inputs
+\node[data] (inputs) {
+    \textbf{Target Cohort Deployment}\\
+    Unlabelled Pool $\mathcal{U}_T = \{x_j\}_{j=1}^{N_T}$, Base Model $f_{\theta_S}$, Budget $B \le 200$
+};
+
+% Phase 2: Active Query Selection
+\node[block, below=of inputs] (active) {
+    \textbf{Informative-Representative Query Selection}\\
+    $\alpha(x) = H(f_{\theta_S}(x)) \times \text{Density}(x)$\\
+    Select $\mathcal{L}_T = \{(x_k, y_k)\}_{k=1}^B$ via $k$-means++ facility location
+};
+\draw[line] (inputs) -- (active);
+
+% Phase 3: Action Evaluation
+\node[block, below=of active] (eval) {
+    \textbf{Evaluate 3 Maintenance Actions on $\mathcal{L}_T$ (5-Fold Stratified CV)}\\
+    $a_0$: Retain Base Model \quad $a_1$: Logistic Recalibration \quad $a_2$: Residual Tree Stacking
+};
+\draw[line] (active) -- node[right, font=\scriptsize]{Target Labels $\mathcal{L}_T$} (eval);
+
+% Phase 4: Minimum Complexity Decision
+\node[block, below=of eval] (select) {
+    \textbf{Select Optimal Model Action $\pi_{\text{pop}}$}\\
+    $\arg\min_{a \in \{a_0, a_1, a_2\}} [\widehat{\text{Brier}}(\mathcal{L}_T; a) + \gamma_1 \widehat{\text{ECE}}(\mathcal{L}_T; a) + \gamma_2 \text{Complexity}(a)]$
+};
+\draw[line] (eval) -- (select);
+
+% Phase 5: Calibration of Dual Thresholds
+\node[block, below=of select] (thresholds) {
+    \textbf{Calibrate Dual Rejection Thresholds on Target Validation Folds}\\
+    Ambiguity Threshold $\tau_{\text{amb}}$ and Novelty Threshold $\tau_{\text{nov}}$ to guarantee risk $\le \epsilon_{\text{target}}$
+};
+\draw[line] (select) -- node[right, font=\scriptsize]{Selected Model $f^*$} (thresholds);
+
+% Phase 6: Patient-Level Inference
+\node[data, below=of thresholds] (patient) {
+    \textbf{Incoming Target Patient $x_{\text{new}}$}\\
+    Compute Ambiguity $u_{\text{amb}}(x_{\text{new}})$ and Novelty $u_{\text{nov}}(x_{\text{new}})$
+};
+\draw[line] (thresholds) -- (patient);
+
+% Phase 7: Dual Condition
+\node[decision, below=1.2cm of patient] (gate) {
+    $u_{\text{amb}} \le \tau_{\text{amb}}$\\
+    $\land\; u_{\text{nov}} \le \tau_{\text{nov}}$?
+};
+\draw[line] (patient) -- (gate);
+
+% Outputs
+\node[output, below left=1.2cm and 1.0cm of gate] (pred) {
+    \textbf{PREDICT: Automated Risk}\\
+    Output $\hat{p} = f^*(x_{\text{new}})$\\
+    $\pm$ Conformal Prediction Interval
+};
+
+\node[defer, below right=1.2cm and 1.0cm of gate] (abst) {
+    \textbf{ABSTAIN: Clinical Deferral ($\bot$)}\\
+    Flag for Diagnostic Lab Test\\
+    (Fasting Glucose / $\text{HbA}_{1\text{c}}$)
+};
+
+\draw[line, green!60!black] (gate) -| node[above, font=\scriptsize]{\textbf{Pass (Reliable)}} (pred);
+\draw[line, purple!60!black] (gate) -| node[above, font=\scriptsize]{\textbf{Fail (Uncertain)}} (abst);
+
+\end{tikzpicture}

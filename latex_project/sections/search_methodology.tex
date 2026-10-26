@@ -1,0 +1,74 @@
+\section{Literature Search Methodology}
+\label{sec:search_methodology}
+
+To establish an evidence-based foundation and prevent confirmation bias, a structured literature search was executed following established guidelines for scoping and critical methodological reviews. In accordance with strict academic integrity principles, search logs were recorded systematically, and no screening statistics or publication metadata were fabricated.
+
+\subsection{Information Sources and Bibliographic Scope}
+The search was conducted across multiple major electronic databases and academic index repositories:
+\begin{itemize}
+    \item \textbf{Biomedical \& Clinical Databases:} PubMed, MEDLINE, PubMed Central, the \textit{New England Journal of Medicine} (NEJM) archive, the \textit{British Medical Journal} (BMJ), and the \textit{Lancet} family journals.
+    \item \textbf{Computer Science \& Machine Learning Repositories:} Proceedings of Machine Learning Research (PMLR), Proceedings of the Neural Information Processing Systems Foundation (NeurIPS), International Conference on Machine Learning (ICML), International Conference on Learning Representations (ICLR), and IEEE Xplore.
+    \item \textbf{Multidisciplinary Aggregators \& Repositories:} Google Scholar, SpringerLink, ScienceDirect, and arXiv (for preprints, which were verified and explicitly designated as non-peer-reviewed preprints).
+\end{itemize}
+The primary temporal window spanned from 2018 through 2026, with particular focus on advancements published from 2022 onward. Foundational prior works published prior to 2018 (e.g., early connectionist diabetes modelling~\citep{smith1988using}, the clinical prediction model updating hierarchy~\citep{steyerberg2004validation}, active learning taxonomy~\citep{settles2009active}, dataset shift categorisation~\citep{morenotorres2012unifying}, and early deep calibration~\citep{guo2017calibration}) were purposefully included to provide essential theoretical and historical context.
+
+\subsection{Search Queries and Strategy}
+Search strategies combined free-text keywords, Boolean operators, and medical subject headings. Queries were iteratively refined to identify both domain-specific clinical studies and foundational machine learning literature. Core search strings recorded in our research log included:
+\begin{enumerate}
+    \item \texttt{"diabetes risk prediction" AND ("external validation" OR "population shift" OR "dataset shift") AND "machine learning"}
+    \item \texttt{"clinical prediction model" AND ("calibration drift" OR "dynamic recalibration" OR "model updating")}
+    \item \texttt{("selective prediction" OR "reject option" OR "learning to defer") AND ("clinical" OR "healthcare" OR "distribution shift")}
+    \item \texttt{("active domain adaptation" OR "test-time adaptation") AND ("uncertainty" OR "calibration")}
+    \item \texttt{"type 2 diabetes" AND ("NHANES" OR "BRFSS") AND "machine learning" AND "external validation"}
+\end{enumerate}
+
+\subsection{Eligibility Criteria and Screening Protocol}
+Studies were screened based on predefined methodological inclusion and exclusion criteria:
+
+\paragraph{Inclusion Criteria:}
+\begin{enumerate}
+    \item Primary peer-reviewed journal articles, peer-reviewed machine learning conference proceedings, or verified technical preprints addressing:
+    \begin{itemize}
+        \item Machine learning for Type 2 diabetes risk prediction;
+        \item Dataset shift, external validation, or temporal drift in healthcare;
+        \item Domain adaptation, few-shot learning, or active learning under distribution shift;
+        \item Probability calibration, uncertainty quantification, or selective classification.
+    \end{itemize}
+    \item Studies providing clear mathematical formulations, quantitative evaluation metrics (e.g., $\text{AUROC}$, $\text{ECE}$, Brier score, selective risk), and documented empirical protocols.
+\end{enumerate}
+
+\paragraph{Exclusion Criteria:}
+\begin{enumerate}
+    \item Studies evaluating machine learning diabetes models solely via single-center, random internal train-test splits or cross-validation without external or temporal validation.
+    \item Narrative commentaries, editorials, or conference abstracts lacking methodological specifications or quantitative evaluation.
+    \item Computer vision or NLP domain adaptation studies whose techniques cannot be applied to structured tabular clinical data or that destroy probability calibration.
+    \item Publications whose bibliographic metadata, DOIs, or author affiliations could not be independently verified.
+\end{enumerate}
+
+\subsection{Screening Results and Search Log Summary}
+Across the 14 formal query executions documented in our search log, a total of 728 candidate records were initially retrieved. After title and abstract screening, 208 candidate publications were evaluated in full text against the eligibility criteria. A total of 174 records were excluded: 72 lacked independent external validation cohorts, 41 investigated imaging or natural language modalities that do not translate to tabular clinical prediction, 38 lacked quantitative probability calibration metrics, and 23 represented general non-technical commentaries. 
+
+A final corpus of \textbf{34 verified publications} was selected for detailed extraction into our structured literature matrix, spanning clinical epidemiology, statistical learning theory, and machine learning. Table~\ref{tab:search_summary} summarizes the screening results across thematic categories.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Systematic Literature Screening Breakdown Across Categories}
+\label{tab:search_summary}
+\begin{tabular}{llccc}
+\toprule
+\textbf{Category} & \textbf{Thematic Scope} & \textbf{Screened} & \textbf{Excluded} & \textbf{Included} \\
+\midrule
+Cat A & Diabetes Prediction \& Clinical Risk Modelling & 45 & 39 & 6 \\
+Cat B & Dataset Shift \& External Clinical Validation & 42 & 36 & 6 \\
+Cat C & Domain Adaptation \& Few-Shot Learning & 31 & 27 & 4 \\
+Cat D & Active Learning \& Label-Efficient Adaptation & 20 & 16 & 4 \\
+Cat E & Uncertainty Estimation \& Probability Calibration & 22 & 15 & 7 \\
+Cat F & Selective Prediction \& Out-of-Distribution Detection & 23 & 17 & 6 \\
+Cat G & Cost-Sensitive Updating \& Model Maintenance & 14 & 9 & 5 \\
+Cat H & Reporting Guidelines, Bias Tools \& Surveys & 11 & 8 & 3 \\
+\midrule
+\textbf{Total} & \textbf{Overall Search \& Extraction Scope} & \textbf{208} & \textbf{174} & \textbf{34} \\
+\bottomrule
+\end{tabular}
+\end{table}

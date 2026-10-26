@@ -1,0 +1,66 @@
+\section{Research Gap Analysis}
+\label{sec:research_gap}
+
+Based on the evidence synthesized across the 34 verified publications, this section delineates established knowledge from unresolved limitations, explicitly formulates the identified research gap, and defines testable, falsifiable research hypotheses.
+
+\subsection{Established Knowledge vs. Unresolved Limitations}
+
+\subsubsection{What is Fully Established in the Literature}
+\begin{enumerate}
+    \item \textbf{Inevitable Calibration Collapse:} Supervised diabetes prediction models exhibit pronounced discrimination loss and severe probability miscalibration when transferred across independent populations (e.g., NHANES to BRFSS)~\citep{pall2024comprehensive,li2025performance}.
+    \item \textbf{Inadequacy of Source-Only Recalibration:} Post-hoc recalibration performed on the source development cohort fails to preserve calibration under target distribution shift~\citep{ovadia2019can}.
+    \item \textbf{Sample Size Hierarchy for Model Maintenance:} When target supervision is scarce, simple parametric recalibration (adjusting intercept and slope) consistently outperforms full model retraining or revision, which overfits small sample sizes~\citep{steyerberg2004validation}.
+    \item \textbf{Safety Benefit of Selective Abstention:} In clinical machine learning, abstaining on a small fraction of highly uncertain patients dramatically improves diagnostic precision on the retained cohort~\citep{kompa2021second,geifman2017selective}.
+\end{enumerate}
+
+\subsubsection{What Remains Unresolved in the Literature}
+\begin{enumerate}
+    \item \textbf{The Orthogonal Disconnect in Model Adaptation:} There is an unaddressed divide between \textit{cohort-level model updating} and \textit{patient-level selective prediction}:
+    \begin{itemize}
+        \item The biostatistical model updating literature~\citep{steyerberg2004validation,davis2020detection} operates exclusively at the population level, assumes that target outcomes arrive passively and cost-free, and forces 100\% prediction coverage on all patients.
+        \item The machine learning selective classification literature~\citep{geifman2017selective,mozannar2020consistent} operates at the individual patient level, but treats the underlying model as permanently static, failing to adapt its parameters when deployed across shifted populations.
+    \end{itemize}
+    \item \textbf{Active Adaptation Without Calibration Awareness:} Active Domain Adaptation methods~\citep{prabhu2021active,ash2020deep} are designed for deep vision backbones, optimize classification accuracy, and ignore probability calibration. There is no existing framework for **active, calibration-aware few-shot adaptation of tabular gradient-boosted decision trees**.
+    \item \textbf{Conflation of Ambiguity and Novelty in Rejection:} Existing clinical reject-option systems use single scalar thresholds (e.g., softmax entropy) that conflate aleatoric boundary ambiguity with out-of-distribution covariate novelty~\citep{hendrickx2024machine}.
+\end{enumerate}
+
+\subsection{Formal Research Questions}
+
+\paragraph{Primary Research Question:}
+\begin{quote}
+\textit{Can a bi-level reliability-aware policy—which actively queries a bounded target label budget $B \le 200$ to select the optimal model maintenance action (retention, recalibration, or residual adaptation) and applies a dual-gated reject option at inference—achieve superior probability calibration and selective risk-coverage trade-offs in diabetes risk prediction under population shift relative to established passive baselines?}
+\end{quote}
+
+\paragraph{Secondary Research Questions:}
+\begin{itemize}
+    \item \textbf{RQ1 (Label Efficiency):} How many actively acquired target labels ($B$) are strictly necessary to restore weak and moderate calibration (calibration slope $\in [0.9, 1.1]$, $\text{ECE} < 0.05$) when transferring an XGBoost model from NHANES to BRFSS?
+    \item \textbf{RQ2 (Active vs. Passive Acquisition):} Does informative-representative active target selection achieve significantly faster calibration recovery than uniform random sampling of target patients under identical budget constraints?
+    \item \textbf{RQ3 (Dual Rejection Safety):} Does disentangling aleatoric ambiguity rejection from epistemic novelty rejection achieve a superior risk-coverage Pareto frontier across vulnerable demographic subgroups (e.g., adults aged $\ge 60$) compared to standard softmax response?
+\end{itemize}
+
+\subsection{Falsifiable Research Hypotheses}
+
+\begin{itemize}
+    \item \textbf{Hypothesis 1 (Sample-Constrained Recalibration Superiority):}  
+    \textit{When the target annotation budget is severely constrained ($B < 50$ events), parametric logistic recalibration ($\alpha, \beta$) achieves lower Brier score and lower Adaptive Calibration Error (ACE) on the target population than full model retraining or unsupervised domain adaptation ($p < 0.05$).}
+    \item \textbf{Hypothesis 2 (Active Label Acquisition Advantage):}  
+    \textit{For moderate budgets ($50 \le B \le 200$), active label acquisition combining predictive entropy and target feature density achieves a statistically significant reduction in target Expected Calibration Error compared to uniform random target sampling at identical budgets ($p < 0.05$).}
+    \item \textbf{Hypothesis 3 (Selective Risk-Coverage Dominance):}  
+    \textit{A dual-gated reject option combining posterior ambiguity ($|p - 0.5|$) and shrinkage Mahalanobis novelty achieves lower selective risk at any coverage level $\Phi \in [0.70, 0.95]$ than standard single-threshold softmax response across shifted target subpopulations.}
+\end{itemize}
+
+\subsection{Expected Scientific Contribution}
+If the hypotheses are supported, the contribution will be:
+\begin{enumerate}
+    \item A formal bi-level decision policy uniting cohort-level model updating with patient-level selective abstention under strict target label budgets;
+    \item The first empirical benchmark of active label-efficient adaptation for tabular clinical risk prediction across CDC NHANES and BRFSS cohorts;
+    \item An open-source, reproducible Python/PyTorch evaluation suite for reliability-aware clinical model adaptation.
+\end{enumerate}
+
+\subsection{Conditions Under Which the Project Should Be Rejected or Revised}
+To ensure academic integrity, the project specifies explicit falsification conditions:
+\begin{enumerate}
+    \item \textbf{Rejection Condition 1 (No Significant Shift):} If the base NHANES model transfers to BRFSS with negligible calibration degradation ($\text{ECE} < 0.03$, calibration slope $\in [0.95, 1.05]$), the premise of population shift is invalidated.
+    \item \textbf{Rejection Condition 2 (Failure of Active Querying):} If active label acquisition demonstrates no statistically significant improvement in calibration over simple uniform random sampling across 10 random seeds ($p > 0.05$), the active learning component must be abandoned.
+    \item \textbf{Rejection Condition 3 (Unusable Abstention Overhead):} If achieving clinical risk targets requires an abstention rate exceeding $40\%$ ($\text{Coverage} < 60\%$), the binary reject option must be rejected in favor of multi-tier clinical triaging.
+\end{enumerate}

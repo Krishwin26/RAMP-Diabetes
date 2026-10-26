@@ -1,0 +1,91 @@
+\begin{tikzpicture}[
+    node distance=1.6cm and 2.0cm,
+    box/.style={rectangle, draw=blue!70!black, fill=blue!5, rounded corners=3pt, thick, align=center, font=\footnotesize, inner sep=6pt},
+    databox/.style={rectangle, draw=teal!70!black, fill=teal!5, rounded corners=3pt, thick, align=center, font=\footnotesize, inner sep=6pt},
+    actionbox/.style={rectangle, draw=orange!70!black, fill=orange!5, rounded corners=3pt, thick, align=center, font=\footnotesize, inner sep=6pt},
+    decisionbox/.style={diamond, draw=red!70!black, fill=red!5, aspect=1.8, thick, align=center, font=\scriptsize, inner sep=3pt},
+    arrow/.style={->, >=stealth, thick, draw=gray!80!black},
+    dashedarrow/.style={->, >=stealth, thick, dashed, draw=blue!60!black}
+]
+
+% Source Domain
+\node[databox] (source) {
+    \textbf{Source Population $\mathcal{D}_S$}\\
+    (e.g., CDC NHANES)\\
+    Standard Training $P_S(X, Y)$
+};
+
+% Model Development
+\node[box, right=of source] (basemodel) {
+    \textbf{Base Predictive Model}\\
+    $f_{\theta_S}: \mathcal{X} \to [0, 1]$\\
+    (XGBoost / GBDT / LR)
+};
+
+% Population Shift
+\node[databox, below=of source] (target) {
+    \textbf{Target Population $\mathcal{U}_T$}\\
+    (e.g., CDC BRFSS)\\
+    Shifted Distribution $P_T(X)$
+};
+
+% Population Shift Arrow
+\draw[arrow, red!70!black, line width=1.5pt] (source) -- node[left, font=\scriptsize, text=red!70!black]{\textbf{Population Shift} $\Delta P$} (target);
+\draw[arrow] (source) -- (basemodel);
+
+% Active Label Querying
+\node[actionbox, right=of target] (active) {
+    \textbf{Active Label Acquisition}\\
+    Budget Constraint: $|\mathcal{L}_T| \le B \ll N_T$\\
+    Informative-Representative Sampling
+};
+
+\draw[arrow] (target) -- (active);
+\draw[dashedarrow] (basemodel) -- node[right, font=\scriptsize]{Model Guidance} (active);
+
+% Population Maintenance Policy
+\node[actionbox, right=of active] (hierarchy) {
+    \textbf{Level 1: Cohort Maintenance}\\
+    $a_0$: Retain Model ($\Delta k=0$)\\
+    $a_1$: Recalibrate Intercept/Slope ($\Delta k=2$)\\
+    $a_2$: Residual Adaptation ($\Delta k=K_{\text{trees}}$)
+};
+
+\draw[arrow] (active) -- node[above, font=\scriptsize]{Labelled Subset $\mathcal{L}_T$} (hierarchy);
+\draw[arrow] (basemodel) -| (hierarchy);
+
+% Deployed Target Model
+\node[box, right=of hierarchy] (deployed) {
+    \textbf{Deployed Model $f^*$}\\
+    Optimized for Target Calibration\\
+    $\min (\text{Brier} + \gamma \cdot \text{ECE})$
+};
+
+\draw[arrow] (hierarchy) -- (deployed);
+
+% Level 2: Selective Prediction
+\node[decisionbox, below=1.8cm of deployed] (rejector) {
+    \textbf{Dual-Gated}\\
+    \textbf{Reject Option?}\\
+    $u_{\text{amb}} \le \tau_{\text{amb}} \;\land\; u_{\text{nov}} \le \tau_{\text{nov}}$
+};
+
+\draw[arrow] (deployed) -- node[right, font=\scriptsize]{Patient $x \in \mathcal{T}$} (rejector);
+
+% Output decisions
+\node[box, fill=green!10, draw=green!70!black, below left=1.2cm and 0.8cm of rejector] (predict) {
+    \textbf{Issue Prediction}\\
+    Output Calibrated Risk $\hat{p} = f^*(x)$\\
+    (High Reliability Subset)
+};
+
+\node[box, fill=purple!10, draw=purple!70!black, below right=1.2cm and 0.8cm of rejector] (abstain) {
+    \textbf{Abstain / Defer ($\bot$)}\\
+    Flag for Clinical Evaluation / Lab Test\\
+    (Ambiguous or OOD Patients)
+};
+
+\draw[arrow, green!60!black] (rejector) -| node[above, font=\scriptsize]{\textbf{Yes ($r=1$)}} (predict);
+\draw[arrow, purple!60!black] (rejector) -| node[above, font=\scriptsize]{\textbf{No ($r=0$)}} (abstain);
+
+\end{tikzpicture}
