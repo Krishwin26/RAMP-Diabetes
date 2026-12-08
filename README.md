@@ -1,7 +1,7 @@
 # RAMP-Diabetes: Systematic Literature Review & Research Proposal Deliverables
 
 **Working Title:** Reliability-Aware Adaptation of Diabetes Risk Prediction Models Under Population Shift and Limited Target Labels  
-**Author:** Shriharini S. S. (RAMP-Diabetes Working Group)  
+**Author:** Krishwin D S and Shriharini S. S. (RAMP-Diabetes Working Group)  
 **Date:** October 2026  
 **Workspace:** `c:\Users\krishwin\OneDrive\Desktop\Shri`
 
